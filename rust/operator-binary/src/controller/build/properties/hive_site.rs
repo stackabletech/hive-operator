@@ -32,6 +32,7 @@ const METASTORE_WAREHOUSE_EXTERNAL_DIR: &str = "hive.metastore.warehouse.externa
 
 // S3 property keys.
 const S3_ACCESS_KEY: &str = "fs.s3a.access.key";
+const S3_BUFFER_DIR: &str = "fs.s3a.buffer.dir";
 const S3_ENDPOINT: &str = "fs.s3a.endpoint";
 const S3_PATH_STYLE_ACCESS: &str = "fs.s3a.path.style.access";
 const S3_REGION_NAME: &str = "fs.s3a.endpoint.region";
@@ -170,6 +171,18 @@ pub fn build(
         // `org.apache.hadoop.fs.s3a.S3A` hardcoded `s3a` as its only supported scheme before
         // Hadoop 3.3.6, so mapping it would fail on older bundled Hadoop versions.
         data.insert(S3_SCHEME_IMPL.to_string(), S3A_FILE_SYSTEM.to_string());
+
+        // Hadoop defaults the local upload buffer to `${env.LOCAL_DIRS:-${hadoop.tmp.dir}}/s3a`.
+        // With OAuth 2 or JWT authentication the Iceberg REST catalog runs requests as a proxy
+        // user, and configurations loaded in that context skip env and system property
+        // substitution. The unresolved value is no valid path, so writing any file to S3 fails.
+        // We set the path that the default resolves to otherwise.
+        //
+        // We started to hit this after the merge of https://github.com/stackabletech/docker-images/pull/1749
+        data.insert(
+            S3_BUFFER_DIR.to_string(),
+            "/tmp/hadoop-stackable/s3a".to_string(),
+        );
     }
 
     // Kerberos entries (empty when Kerberos is disabled).
