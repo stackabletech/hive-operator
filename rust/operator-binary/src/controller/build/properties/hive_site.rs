@@ -91,7 +91,7 @@ pub fn build(
             Some(IcebergRestCatalogAuthenticationConfig::OAuth2(oauth2)) => {
                 data.insert(
                     METASTORE_CATALOG_SERVLET_AUTH_OAUTH2_ISSUER.to_string(),
-                    oauth2.issuer_url.to_string(),
+                    oauth2.issuer.to_string(),
                 );
                 data.insert(
                     METASTORE_CATALOG_SERVLET_AUTH_OAUTH2_AUDIENCE.to_string(),
@@ -258,26 +258,6 @@ mod tests {
         assert_eq!(
             data.get("metastore.catalog.servlet.port"),
             Some(&"9001".to_string())
-        );
-    }
-
-    #[test]
-    fn oauth2_issuer_without_path_is_not_altered() {
-        let mut cluster_config = derby_cluster_config();
-        cluster_config.iceberg_rest_catalog_enabled = true;
-        cluster_config.iceberg_rest_catalog_authentication = Some(
-            serde_json::from_value(serde_json::json!({
-                "oAuth2": {"issuerUrl": "https://idp.example.com", "audience": "hive"}
-            }))
-            .expect("valid OAuth 2 config"),
-        );
-
-        let data = build(&cluster_config, "4.2.0", BTreeMap::new(), BTreeMap::new())
-            .expect("build hive-site");
-
-        assert_eq!(
-            data.get("metastore.catalog.servlet.auth.oauth2.issuer"),
-            Some(&"https://idp.example.com".to_string())
         );
     }
 

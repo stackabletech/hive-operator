@@ -56,16 +56,14 @@ pub struct OAuth2AuthenticationConfig {
     /// URL of the OAuth 2 authorization server (issuer), e.g. a Keycloak realm.
     ///
     /// The Hive metastore fetches the server metadata from
-    /// `<issuerUrl>/.well-known/oauth-authorization-server` on startup, which must include the
+    /// `<issuer>/.well-known/oauth-authorization-server` on startup, which must include the
     /// `jwks_uri` used to validate access tokens.
-    ///
-    /// TODO: Should this be a <host,port,path.tls> struct instead?
+    //
     // This is a String rather than a `Url`, as the issuer must match the one reported by the
     // authorization server exactly (RFC 8414), but `Url` normalizes an empty path to `/`, e.g.
     // `https://idp.example.com` would become `https://idp.example.com/`. Instead, the URL is
     // checked during validation.
-    #[schemars(extend("format" = "uri"))]
-    pub issuer_url: String,
+    pub issuer: String,
 
     /// The audience the JWT access tokens must be issued for.
     pub audience: String,

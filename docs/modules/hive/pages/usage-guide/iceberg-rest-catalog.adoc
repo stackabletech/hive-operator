@@ -87,11 +87,11 @@ spec:
       enabled: true
       authentication:
         oAuth2:
-          issuerUrl: https://keycloak.example.com/realms/my-realm # <1>
+          issuer: https://keycloak.example.com/realms/my-realm # <1>
           audience: hive-metastore # <2>
 ----
 <1> The issuer of the access tokens.
-    On startup, the HMS fetches the server metadata from `<issuerUrl>/.well-known/oauth-authorization-server`, which must contain the `jwks_uri` used to validate the tokens.
+    On startup, the HMS fetches the server metadata from `<issuer>/.well-known/oauth-authorization-server`, which must contain the `jwks_uri` used to validate the tokens.
 <2> The audience (`aud` claim) the access tokens must be issued for.
 
 The access tokens must also

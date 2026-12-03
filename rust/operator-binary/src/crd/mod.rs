@@ -683,7 +683,7 @@ mod tests {
                     enabled: true # defaults to false
                     authentication:
                       oAuth2:
-                        issuerUrl: https://keycloak.my-namespace.svc.cluster.local:8443/realms/test
+                        issuer: https://keycloak.my-namespace.svc.cluster.local:8443/realms/test
                         audience: hive-metastore
                   metadataDatabase:
                     postgresql:

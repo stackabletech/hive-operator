@@ -128,20 +128,17 @@ spec:
                               audience:
                                 description: The audience the JWT access tokens must be issued for.
                                 type: string
-                              issuerUrl:
+                              issuer:
                                 description: |-
                                   URL of the OAuth 2 authorization server (issuer), e.g. a Keycloak realm.
 
                                   The Hive metastore fetches the server metadata from
-                                  `<issuerUrl>/.well-known/oauth-authorization-server` on startup, which must include the
+                                  `<issuer>/.well-known/oauth-authorization-server` on startup, which must include the
                                   `jwks_uri` used to validate access tokens.
-
-                                  TODO: Should this be a <host,port,path.tls> struct instead?
-                                format: uri
                                 type: string
                             required:
                             - audience
-                            - issuerUrl
+                            - issuer
                             type: object
                           simple:
                             description: |-
