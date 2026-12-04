@@ -29,10 +29,7 @@ use stackable_operator::{
             api::resource::Quantity, apis::meta::v1::LabelSelector, util::intstr::IntOrString,
         },
     },
-    product_logging::{
-        self,
-        framework::{create_vector_shutdown_file_command, remove_vector_shutdown_file_command},
-    },
+    product_logging::{self, framework::manage_vector_shutdown_file_command},
     utils::COMMON_BASH_TRAP_FUNCTIONS,
     v2::{
         builder::pod::{
@@ -292,24 +289,21 @@ pub(crate) fn build_metastore_rolegroup_statefulset(
             {kerberos_container_start_commands}
 
             {COMMON_BASH_TRAP_FUNCTIONS}
-            {remove_vector_shutdown_file_command}
+            {manage_vector_shutdown_file_command}
             prepare_signal_handlers
             mkdir --parents \"${file_log_directory}\" || true
             {containerdebug_command}
             {start_command}
             wait_for_termination $!
-            {create_vector_shutdown_file_command}
             ",
                 kerberos_container_start_commands = kerberos_container_start_commands(cluster),
-                remove_vector_shutdown_file_command =
-                    remove_vector_shutdown_file_command(STACKABLE_LOG_DIR),
+                manage_vector_shutdown_file_command =
+                    manage_vector_shutdown_file_command(STACKABLE_LOG_DIR),
                 file_log_directory = FILE_LOG_DIRECTORY.as_ref(),
                 containerdebug_command = merged_config
                     .containerdebug
                     .background_command(STACKABLE_LOG_DIR)
                     .unwrap_or_default(),
-                create_vector_shutdown_file_command =
-                    create_vector_shutdown_file_command(STACKABLE_LOG_DIR),
             },
             s3_connection,
             hive_opa_config,
