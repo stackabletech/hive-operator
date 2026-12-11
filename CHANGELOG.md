@@ -8,7 +8,28 @@ All notable changes to this project will be documented in this file.
 
 - Add the `config.containerdebug` field to roles and role groups ([#794]).
 
+### Changed
+
+- Bump `stackable-operator` to 0.124.0 ([#802]).
+- All containers the operator creates now set `allowPrivilegeEscalation: false` and drop all
+  capabilities, so product Pods meet the `restricted` Pod Security Standard ([#802]).
+
+### Fixed
+
+- Fresh clusters created with `clusterOperation.reconciliationPaused` set to `true` no longer put
+  the operator into an endless reconciliation loop ([#802]).
+- The Hive metastore container now reports the exit status of the metastore process. Previously the
+  status was discarded and the container always exited `0`, so a crashed metastore was reported to
+  Kubernetes as a clean exit. A container terminated by `SIGTERM` on Pod deletion now reports `143`,
+  which `kubectl` shows as `Reason: Error` ([#802]).
+- A `HiveCluster` with a non-ASCII `spec.image.productVersion` or custom image tag no longer
+  crashes the operator. Resolving the product image panicked when it truncated the version label
+  at a byte inside a multi-byte character, which put the operator into `CrashLoopBackOff` and
+  stopped the reconciliation of every Hive cluster until the object was deleted. The object
+  is now rejected with a reconciliation error ([#802]).
+
 [#794]: https://github.com/stackabletech/hive-operator/pull/794
+[#802]: https://github.com/stackabletech/hive-operator/pull/802
 
 ## [26.11.0] - 2026-11-20
 
