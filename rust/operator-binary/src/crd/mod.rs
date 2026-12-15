@@ -105,7 +105,7 @@ pub type HiveRoleGroupType =
     RoleGroup<v1alpha2::MetaStoreConfigFragment, JavaCommonConfig, v1alpha2::HiveConfigOverrides>;
 
 #[versioned(
-    version(name = "v1alpha1"),
+    version(name = "v1alpha1", skip(from)),
     version(name = "v1alpha2"),
     options(k8s(experimental_conversion_tracking)),
     crates(
@@ -115,7 +115,6 @@ pub type HiveRoleGroupType =
         schemars = "stackable_operator::schemars",
         versioned = "stackable_operator::versioned"
     ),
-    skip(from) // TODO: Can we only skip between v1alpha1 and v1alpha2 to be future-proof?
 )]
 pub mod versioned {
     /// A Hive cluster stacklet. This resource is managed by the Stackable operator for Apache Hive.
