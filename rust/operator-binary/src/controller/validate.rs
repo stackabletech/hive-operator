@@ -270,6 +270,14 @@ pub fn validate_cluster(
         );
     }
 
+    if iceberg_rest_catalog_enabled && iceberg_rest_catalog_authentication.is_none() {
+        tracing::warn!(
+            "The Iceberg REST catalog is enabled without authentication, so every client that can \
+            reach it can read and modify the catalog, regardless of clusterConfig.thriftApi.authentication. \
+            Set clusterConfig.icebergRestCatalog.authentication to restrict access."
+        );
+    }
+
     // Warn if a warehouse directory is on the local filesystem of the Pod.
     let warehouse_dirs = [
         (
