@@ -61,8 +61,7 @@ pub struct OAuth2AuthenticationConfig {
     //
     // This is a String rather than a `Url`, as the issuer must match the one reported by the
     // authorization server exactly (RFC 8414), but `Url` normalizes an empty path to `/`, e.g.
-    // `https://idp.example.com` would become `https://idp.example.com/`. Instead, the URL is
-    // checked during validation.
+    // `https://idp.example.com` would become `https://idp.example.com/`.
     pub issuer: String,
 
     /// The audience the JWT access tokens must be issued for.
