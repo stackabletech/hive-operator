@@ -52,7 +52,7 @@ impl TrackingFrom<v1alpha1::HiveClusterSpec, HiveClusterStatusWithChangedValues>
         // Fill with the old (really bad) default
         let old_warehouse_dir = old_warehouse_dir
             .map(String::as_str)
-            .unwrap_or_else(|| "/stackable/warehouse");
+            .unwrap_or("/stackable/warehouse");
 
         let mut cluster_config = v1alpha2::HiveClusterConfig {
             authorization: old.cluster_config.authorization,
