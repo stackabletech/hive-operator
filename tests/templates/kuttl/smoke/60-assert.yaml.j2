@@ -163,16 +163,18 @@ spec:
           prepare_signal_handlers()
           {
               unset term_child_pid
-              unset term_kill_needed
               trap 'handle_term_signal' TERM
+              if [[ -v stackable_sigterm_received ]]; then
+                  exit 143
+              fi
           }
 
           handle_term_signal()
           {
-              if [ "${term_child_pid}" ]; then
+              if [ -n "${term_child_pid:-}" ]; then
                   kill -TERM "${term_child_pid}" 2>/dev/null
               else
-                  term_kill_needed="yes"
+                  exit 143
               fi
           }
 
@@ -180,19 +182,47 @@ spec:
           {
               set +e
               term_child_pid=$1
-              if [[ -v term_kill_needed ]]; then
-                  kill -TERM "${term_child_pid}" 2>/dev/null
-              fi
               wait ${term_child_pid} 2>/dev/null
+              term_child_status=$?
+              while [ "${term_child_status}" -gt 128 ] && kill -0 "${term_child_pid}" 2>/dev/null; do
+                  wait ${term_child_pid} 2>/dev/null
+                  term_child_status=$?
+              done
               trap - TERM
-              wait ${term_child_pid} 2>/dev/null
+              if [ "${term_child_status}" -gt 128 ]; then
+                  wait ${term_child_pid} 2>/dev/null
+                  term_child_final_status=$?
+                  if [ "${term_child_final_status}" -ne 127 ]; then
+                      term_child_status=${term_child_final_status}
+                  fi
+              fi
               set -e
+              return ${term_child_status}
           }
 
-          rm -f /stackable/log/_vector/shutdown
+          {
+          stackable_run_exit_hooks() {
+              if [[ ${stackable_wait_for_tee_shell-} == "$BASHPID" ]]; then
+                  stackable_wait_for_tee
+              fi
+              if [[ ${stackable_vector_shutdown_shell-} == "$BASHPID" ]]; then
+                  stackable_create_vector_shutdown_file
+              fi
+          }
+          stackable_create_vector_shutdown_file() {
+              mkdir -p /stackable/log/_vector && touch /stackable/log/_vector/shutdown
+          }
+          stackable_record_sigterm() {
+              stackable_sigterm_received=1
+          }
+          [[ -n $(trap -p TERM) ]] || trap stackable_record_sigterm TERM
+          rm -f /stackable/log/_vector/shutdown &&
+              stackable_vector_shutdown_shell=$BASHPID &&
+              trap stackable_run_exit_hooks EXIT
+          }
           prepare_signal_handlers
           mkdir --parents "$FILE_LOG_DIRECTORY" || true
-          containerdebug --output=/stackable/log/containerdebug-state.json --loop &
+          containerdebug --output=/stackable/log/containerdebug-state.json --loop=30m &
 {% if test_scenario['values']['hive'].split(',')[0].startswith('3.') %}
           bin/start-metastore --config /stackable/config --db-type postgres --hive-bin-dir bin &
 {% else %}
@@ -201,7 +231,6 @@ spec:
 
 {% endif %}
           wait_for_termination $!
-          mkdir -p /stackable/log/_vector && touch /stackable/log/_vector/shutdown
         command:
         - /bin/bash
         - -x

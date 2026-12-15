@@ -18,19 +18,9 @@ use stackable_operator::{
             CpuLimitsFragment, MemoryLimitsFragment, NoRuntimeLimits, NoRuntimeLimitsFragment,
             PvcConfig, PvcConfigFragment, Resources, ResourcesFragment,
         },
-    },
-    config::{fragment::Fragment, merge::Merge},
-    constant,
-    crd::s3,
-    deep_merger::ObjectOverrides,
-    k8s_openapi::apimachinery::pkg::api::resource::Quantity,
-    kube::CustomResource,
-    product_logging::{self, spec::Logging},
-    role_utils::GenericRoleConfig,
-    schemars::{self, JsonSchema},
-    shared::time::Duration,
-    status::condition::{ClusterCondition, HasStatusCondition},
-    v2::{
+    }, config::{fragment::Fragment, merge::Merge}, constant, crd::{
+        containerdebug::{default_containerdebug_config, v1alpha1::ContainerdebugConfig}, s3,
+    }, deep_merger::ObjectOverrides, k8s_openapi::apimachinery::pkg::api::resource::Quantity, kube::CustomResource, product_logging::{self, spec::Logging}, role_utils::GenericRoleConfig, schemars::{self, JsonSchema}, shared::time::Duration, status::condition::{ClusterCondition, HasStatusCondition}, v2::{
         config_overrides::KeyValueConfigOverrides,
         role_utils::{JavaCommonConfig, Role, RoleGroup},
         types::{
@@ -40,8 +30,7 @@ use stackable_operator::{
             },
             operator::RoleName,
         },
-    },
-    versioned::versioned,
+    }, versioned::versioned,
 };
 use strum::{Display, EnumIter};
 
@@ -254,7 +243,7 @@ pub mod versioned {
         pub authentication: Option<IcebergRestCatalogAuthenticationConfig>,
     }
 
-    #[derive(Clone, Debug, Default, Fragment, JsonSchema, PartialEq)]
+    #[derive(Clone, Debug, Fragment, JsonSchema, PartialEq)]
     #[fragment_attrs(
         derive(
             Clone,
@@ -284,6 +273,10 @@ pub mod versioned {
 
         #[fragment_attrs(serde(default))]
         pub affinity: StackableAffinity,
+
+        // docs are on the struct
+        #[fragment_attrs(serde(default))]
+        pub containerdebug: ContainerdebugConfig,
 
         /// Time period Pods have to gracefully shut down, e.g. `30m`, `1h` or `2d`. Consult the operator documentation for details.
         #[fragment_attrs(serde(default))]
@@ -406,6 +399,7 @@ impl v1alpha2::MetaStoreConfig {
             },
             logging: product_logging::spec::default_logging(),
             affinity: get_affinity(cluster_name, role, opa_config),
+            containerdebug: default_containerdebug_config(),
             graceful_shutdown_timeout: Some(DEFAULT_METASTORE_GRACEFUL_SHUTDOWN_TIMEOUT),
         }
     }

@@ -88,6 +88,7 @@ impl TrackingFrom<v1alpha1::HiveClusterSpec, HiveClusterStatusWithChangedValues>
                 resources: old.config.resources,
                 logging: old.config.logging,
                 affinity: old.config.affinity,
+                containerdebug: old.config.containerdebug,
                 graceful_shutdown_timeout: old.config.graceful_shutdown_timeout,
             },
             config_overrides: v1alpha2::HiveConfigOverrides {
@@ -225,6 +226,7 @@ impl TrackingFrom<v1alpha2::HiveClusterSpec, HiveClusterStatusWithChangedValues>
                 resources: old.config.resources,
                 logging: old.config.logging,
                 affinity: old.config.affinity,
+                containerdebug: old.config.containerdebug,
                 graceful_shutdown_timeout: old.config.graceful_shutdown_timeout,
                 // We only set the warehouse dir to the role config below explicitly (and not on the
                 // rolegroup ones).
