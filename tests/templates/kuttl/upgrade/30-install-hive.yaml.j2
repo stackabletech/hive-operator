@@ -1,5 +1,7 @@
 ---
-apiVersion: hive.stackable.tech/v1alpha2
+# Created as v1alpha1, so that the conversion webhook is exercised against a real API server.
+# Step 31 then changes the HiveCluster via v1alpha2, as users do after upgrading the operator.
+apiVersion: hive.stackable.tech/v1alpha1
 kind: HiveCluster
 metadata:
   name: hive
@@ -18,13 +20,15 @@ spec:
         host: postgresql
         database: hive
         credentialsSecretName: hive-credentials
-    warehouseDir: s3a://my-bucket/my-warehouse/
 {% if lookup('env', 'VECTOR_AGGREGATOR') %}
     vectorAggregatorConfigMapName: vector-aggregator-discovery
 {% endif %}
   metastore:
     roleGroups:
       default:
+        config:
+          # v1alpha2 moves it to clusterConfig.warehouseDir, which 30-assert checks
+          warehouseDir: s3a://my-bucket/my-warehouse/
         replicas: 1
 ---
 apiVersion: v1
