@@ -31,7 +31,9 @@ We (or Hive upstream) might improve the behavior in the https://github.com/stack
 
 The catalog is served over plain HTTP on port `9001` (named `iceberg-rest`).
 The port is exposed by the role xref:usage-guide/listenerclass.adoc[Listener] and the headless role group Services, next to the Thrift port.
-Clients use the URI `http://<address>:9001/iceberg`, where `<address>` is the address of the Listener, e.g. `<cluster-name>-metastore.<namespace>.svc.cluster.local` for the default `cluster-internal` ListenerClass.
+Clients use the URI `http://<address>:<port>/iceberg`, with the address and the `iceberg-rest` port from the xref:listener-operator:listener.adoc#address-api[status] of the `<cluster-name>-metastore` Listener.
+The port can differ from `9001`, e.g. for ListenerClasses backed by NodePort Services.
+For the default `cluster-internal` ListenerClass, the URI is `http://<cluster-name>-metastore.<namespace>.svc.cluster.local:9001/iceberg`.
 
 The xref:reference/discovery.adoc[discovery ConfigMap] does not contain an entry for the REST catalog yet.
 
