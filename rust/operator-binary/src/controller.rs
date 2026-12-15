@@ -143,34 +143,6 @@ impl ValidatedMetaStoreConfig {
             graceful_shutdown_timeout: merged.graceful_shutdown_timeout,
         }
     }
-
-    /// Wraps a merged [`MetaStoreConfig`] with trivial automatic logging and its own validated
-    /// `containerdebug` config, for builder tests that only exercise the non-logging parts of
-    /// the config.
-    #[cfg(test)]
-    pub(crate) fn from_merged_for_test(merged: MetaStoreConfig) -> Self {
-        use stackable_operator::{
-            product_logging::spec::AutomaticContainerLogConfig,
-            v2::product_logging::framework::ValidatedContainerLogConfigChoice,
-        };
-
-        let containerdebug = merged
-            .containerdebug
-            .validate()
-            .expect("the containerdebug config is valid");
-
-        Self::from_merged(
-            merged,
-            containerdebug,
-            validate::ValidatedLogging {
-                hive_container: ValidatedContainerLogConfigChoice::Automatic(
-                    AutomaticContainerLogConfig::default(),
-                ),
-                vector_container: None,
-                enable_vector_agent: false,
-            },
-        )
-    }
 }
 
 /// The validated cluster: the typed, merged result of the validate step. Subsequent

@@ -213,10 +213,8 @@ pub fn build(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        controller::build::properties::test_support::{
-            derby_cluster_config, s3_cluster_config,
-        },
+    use crate::controller::build::properties::test_support::{
+        derby_cluster_config, s3_cluster_config,
     };
 
     #[test]
