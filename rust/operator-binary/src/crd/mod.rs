@@ -208,6 +208,7 @@ pub mod versioned {
         ///
         /// Maps to the `hive.metastore.warehouse.dir` setting.
         #[versioned(added(in = "v1alpha2"))]
+        #[schemars(length(min = 1))]
         pub warehouse_dir: String,
 
         /// Optional external location of Hive warehouse (e.g. `s3a://my-bucket/my-warehouse/external`).
@@ -215,6 +216,7 @@ pub mod versioned {
         /// Maps to the `hive.metastore.warehouse.external.dir` setting. If not specified the operator
         /// will *not* pass the setting to the Hive metastore and will let it default internally.
         #[versioned(added(in = "v1alpha2"))]
+        #[schemars(length(min = 1))]
         pub warehouse_external_dir: Option<String>,
 
         /// Name of the Vector aggregator [discovery ConfigMap](DOCS_BASE_URL_PLACEHOLDER/concepts/service_discovery).
