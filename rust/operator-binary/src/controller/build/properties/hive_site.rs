@@ -91,7 +91,7 @@ pub fn build(
             Some(IcebergRestCatalogAuthenticationConfig::OAuth2(oauth2)) => {
                 data.insert(
                     METASTORE_CATALOG_SERVLET_AUTH_OAUTH2_ISSUER.to_string(),
-                    oauth2.issuer.to_string(),
+                    oauth2.issuer_url.to_string(),
                 );
                 data.insert(
                     METASTORE_CATALOG_SERVLET_AUTH_OAUTH2_AUDIENCE.to_string(),

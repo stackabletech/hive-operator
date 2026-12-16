@@ -56,13 +56,13 @@ pub struct OAuth2AuthenticationConfig {
     /// URL of the OAuth 2 authorization server (issuer), e.g. a Keycloak realm.
     ///
     /// The Hive metastore fetches the server metadata from
-    /// `<issuer>/.well-known/oauth-authorization-server` on startup, which must include the
+    /// `<issuerUrl>/.well-known/oauth-authorization-server` on startup, which must include the
     /// `jwks_uri` used to validate access tokens.
-    //
-    // This is a String rather than a `Url`, as the issuer must match the one reported by the
-    // authorization server exactly (RFC 8414), but `Url` normalizes an empty path to `/`, e.g.
-    // `https://idp.example.com` would become `https://idp.example.com/`.
-    pub issuer: String,
+    ///
+    /// Please note that you currently can't specify the CA certificate. The CA needs to be in the
+    /// system truststore, e.g. because it is pulled in via a different SecretClass already. Support
+    /// might be added in the future.
+    pub issuer_url: Url,
 
     /// The audience the JWT access tokens must be issued for.
     pub audience: String,
