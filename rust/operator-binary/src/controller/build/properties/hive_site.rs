@@ -89,9 +89,18 @@ pub fn build(
             None => "none",
             Some(IcebergRestCatalogAuthenticationConfig::Simple {}) => "simple",
             Some(IcebergRestCatalogAuthenticationConfig::OAuth2(oauth2)) => {
+                // The issuer must match the one reported by the authorization server exactly
+                // (RFC 8414), but `Url` turns an empty path into `/`, e.g. `https://idp.example.com`
+                // into `https://idp.example.com/`.
+                let issuer_url = oauth2.issuer_url.as_str();
+                let issuer_url = if oauth2.issuer_url.path() == "/" {
+                    issuer_url.strip_suffix('/').unwrap_or(issuer_url)
+                } else {
+                    issuer_url
+                };
                 data.insert(
                     METASTORE_CATALOG_SERVLET_AUTH_OAUTH2_ISSUER.to_string(),
-                    oauth2.issuer_url.to_string(),
+                    issuer_url.to_string(),
                 );
                 data.insert(
                     METASTORE_CATALOG_SERVLET_AUTH_OAUTH2_AUDIENCE.to_string(),

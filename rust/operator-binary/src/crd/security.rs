@@ -59,6 +59,9 @@ pub struct OAuth2AuthenticationConfig {
     /// `<issuerUrl>/.well-known/oauth-authorization-server` on startup, which must include the
     /// `jwks_uri` used to validate access tokens.
     ///
+    /// A URL without a path is passed on without a trailing slash, e.g. `https://idp.example.com/`
+    /// as `https://idp.example.com`.
+    ///
     /// Please note that you currently can't specify the CA certificate. The CA needs to be in the
     /// system truststore, e.g. because it is pulled in via a different SecretClass already. Support
     /// might be added in the future.
