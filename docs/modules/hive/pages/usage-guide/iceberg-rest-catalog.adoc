@@ -1,5 +1,5 @@
 = Iceberg REST catalog
-:description: Serve the Apache Iceberg REST catalog API from the Hive metastore, secure it with OIDC and optionally disable the Thrift API.
+:description: Serve the Apache Iceberg REST catalog API from the Hive metastore, secure it with OAuth 2 and optionally disable the Thrift API.
 :hive-iceberg-rest-docs: https://hive.apache.org/docs/latest/admin/iceberg-rest-catalog/
 :hive-keycloak-docs: https://hive.apache.org/docs/latest/admin/oauth2/keycloak/
 :rfc-9068: https://www.rfc-editor.org/rfc/rfc9068
@@ -70,49 +70,16 @@ The https://github.com/stackabletech/hive-operator/blob/main/tests/templates/kut
 
 WARNING: If no `authentication` is configured, the REST catalog does not authenticate requests at all and accepts every client that can reach the port.
 
-The REST catalog supports the authentication methods `oidc` (recommended), `jwt` and `simple`.
+The REST catalog supports the authentication methods `oAuth2` (recommended), `jwt` and `simple`.
 Exactly one of them can be configured.
 
-WARNING: The REST catalog is served over plain HTTP, so bearer tokens (`oidc`, `jwt`) are sent unencrypted.
+WARNING: The REST catalog is served over plain HTTP, so bearer tokens (`oAuth2`, `jwt`) are sent unencrypted.
 Hive can only enable TLS for the REST catalog and the Thrift API together, and the operator does not support TLS for the Thrift API.
 Only expose it within trusted networks, e.g. via the default `cluster-internal` ListenerClass.
 
-=== OIDC
+=== OAuth 2
 
-The HMS validates the JWT access tokens that clients send as bearer tokens.
-The identity provider is described by an xref:concepts:authentication.adoc#authenticationclass[AuthenticationClass] with the `oidc` provider, which can be shared with other Stacklets, e.g. Trino:
-
-[source,yaml]
-----
-apiVersion: authentication.stackable.tech/v1alpha1
-kind: AuthenticationClass
-metadata:
-  name: keycloak
-spec:
-  provider:
-    oidc:
-      hostname: keycloak.my-namespace.svc.cluster.local # <1>
-      port: 8443
-      rootPath: /realms/my-realm
-      principalClaim: preferred_username # <2>
-      scopes: # <3>
-        - openid
-      tls:
-        verification:
-          server:
-            caCert:
-              secretClass: tls # <4>
-----
-<1> `hostname`, `port` and `rootPath` form the issuer of the access tokens, here `https://keycloak.my-namespace.svc.cluster.local:8443/realms/my-realm`.
-    It must exactly match the issuer that the identity provider reports.
-    On startup, the HMS fetches the server metadata from `<issuer>/.well-known/oauth-authorization-server`, which must contain the `jwks_uri` used to validate the tokens.
-<2> The claim the HMS uses as the user name.
-<3> The HMS does not request any tokens itself, so it ignores the scopes.
-<4> The HMS trusts the CA of this SecretClass when connecting to the identity provider, so identity providers with a certificate from a private CA work, e.g. one issued by the secret-operator.
-    Use `webPki: {}` instead of `secretClass` for identity providers with a publicly trusted certificate.
-    TLS without server verification (`verification: none`) is not supported.
-
-Reference the AuthenticationClass in the HiveCluster:
+The HMS validates the JWT access tokens that clients send as bearer tokens:
 
 [source,yaml]
 ----
@@ -121,17 +88,20 @@ spec:
     icebergRestCatalog:
       enabled: true
       authentication:
-        oidc:
-          authenticationClass: keycloak
-          audience: hive-metastore # <1>
+        oAuth2:
+          issuer: https://keycloak.example.com/realms/my-realm # <1>
+          audience: hive-metastore # <2>
 ----
-<1> The audience (`aud` claim) the access tokens must be issued for.
+<1> The issuer of the access tokens.
+    On startup, the HMS fetches the server metadata from `<issuer>/.well-known/oauth-authorization-server`, which must contain the `jwks_uri` used to validate the tokens.
+<2> The audience (`aud` claim) the access tokens must be issued for.
 
 The access tokens must also
 
 * have the JOSE header type `at+jwt` as defined in {rfc-9068}[RFC 9068], which some authorization servers do not use by default,
 * contain the scope `catalog`, which Iceberg clients request by default.
 
+The HMS uses the `sub` claim as the user name.
 The Hive documentation describes how to {hive-keycloak-docs}[configure Keycloak] accordingly.
 
 NOTE: The HMS fetches the server metadata only on startup.
@@ -163,7 +133,7 @@ The HMS uses the `sub` claim as the user name.
 WARNING: In this mode the HMS only checks the signature, the expiry and the presence of the `sub` claim.
 It does not check the issuer or the audience of a token.
 Every token signed by a key from the JWKS is accepted, e.g. any token of a Keycloak realm, regardless of the client it was issued for.
-Prefer <<_oidc,OIDC>>, which also checks the issuer, the audience and the scope.
+Prefer <<_oauth_2,OAuth 2>>, which also checks the issuer, the audience and the scope.
 
 === Simple
 
