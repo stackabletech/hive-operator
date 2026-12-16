@@ -10907,6 +10907,7 @@ rec {
           {
             name = "url";
             packageId = "url";
+            features = [ "serde" ];
           }
         ];
         buildDependencies = [

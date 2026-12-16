@@ -185,7 +185,7 @@ pub mod versioned {
         /// as schema and tables.
         pub metadata_database: MetadataDatabaseConnection,
 
-        /// Start the Hive metastore Thrift API (enabled by default).
+        /// Expose the Hive metastore Thrift API (enabled by default).
         #[versioned(added(in = "v1alpha2"))]
         #[serde(default)]
         pub thrift_api: ThriftApiConfig,

@@ -422,7 +422,7 @@ spec:
                     default:
                       authentication: null
                       enabled: true
-                    description: Start the Hive metastore Thrift API (enabled by default).
+                    description: Expose the Hive metastore Thrift API (enabled by default).
                     properties:
                       authentication:
                         description: |-
@@ -472,6 +472,7 @@ spec:
                       The location of default database for the Hive warehouse (e.g. `s3a://my-bucket/my-warehouse`).
 
                       Maps to the `hive.metastore.warehouse.dir` setting.
+                    minLength: 1
                     type: string
                   warehouseExternalDir:
                     description: |-
@@ -479,6 +480,7 @@ spec:
 
                       Maps to the `hive.metastore.warehouse.external.dir` setting. If not specified the operator
                       will *not* pass the setting to the Hive metastore and will let it default internally.
+                    minLength: 1
                     nullable: true
                     type: string
                 required:
