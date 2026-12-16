@@ -3,6 +3,7 @@
 :hive-iceberg-rest-docs: https://hive.apache.org/docs/latest/admin/iceberg-rest-catalog/
 :hive-keycloak-docs: https://hive.apache.org/docs/latest/admin/oauth2/keycloak/
 :rfc-9068: https://www.rfc-editor.org/rfc/rfc9068
+:hadoop-proxy-user-docs: https://hadoop.apache.org/docs/stable/hadoop-project-dist/hadoop-common/Superusers.html
 
 WARNING: Support for the Iceberg REST catalog is experimental and may change in future releases.
 
@@ -76,6 +77,9 @@ Exactly one of them can be configured.
 WARNING: The REST catalog is served over plain HTTP, so bearer tokens (`oAuth2`, `jwt`) are sent unencrypted.
 Hive can only enable TLS for the REST catalog and the Thrift API together, and the operator does not support TLS for the Thrift API.
 Only expose it within trusted networks, e.g. via the default `cluster-internal` ListenerClass.
+
+IMPORTANT: With `oAuth2` and `jwt`, the HMS accesses HDFS as the user from the `sub` claim of the token.
+HDFS must therefore allow the HMS to {hadoop-proxy-user-docs}[impersonate] these users, and they need write access below `warehouseExternalDir`.
 
 === OAuth 2
 
