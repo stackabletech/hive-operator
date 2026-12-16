@@ -79,8 +79,6 @@ pub struct JwtAuthenticationConfig {
     /// Maps to the `metastore.authentication.jwt.jwks.url` setting. Hive only falls back to
     /// another URL if fetching the JWKS fails, so all URLs need to serve the same keys. Hive does
     /// not preserve the order of the URLs, and the URLs must not contain commas.
-    ///
-    /// TODO: Should this be a <host,port,path.tls> struct instead?
     #[schemars(length(min = 1))]
     pub jwks_urls: Vec<Url>,
 }
