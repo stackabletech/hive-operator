@@ -4,7 +4,123 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Add the `config.containerdebug` field to roles and role groups ([#794]).
+
+### Changed
+
+- Bump `stackable-operator` to 0.124.0 ([#802]).
+- All containers the operator creates now set `allowPrivilegeEscalation: false` and drop all
+  capabilities, so product Pods meet the `restricted` Pod Security Standard ([#802]).
+
+### Fixed
+
+- Fresh clusters created with `clusterOperation.reconciliationPaused` set to `true` no longer put
+  the operator into an endless reconciliation loop ([#802]).
+- The Hive metastore container now reports the exit status of the metastore process. Previously the
+  status was discarded and the container always exited `0`, so a crashed metastore was reported to
+  Kubernetes as a clean exit. A container terminated by `SIGTERM` on Pod deletion now reports `143`,
+  which `kubectl` shows as `Reason: Error` ([#802]).
+- A `HiveCluster` with a non-ASCII `spec.image.productVersion` or custom image tag no longer
+  crashes the operator. Resolving the product image panicked when it truncated the version label
+  at a byte inside a multi-byte character, which put the operator into `CrashLoopBackOff` and
+  stopped the reconciliation of every Hive cluster until the object was deleted. The object
+  is now rejected with a reconciliation error ([#802]).
+
+[#794]: https://github.com/stackabletech/hive-operator/pull/794
+[#802]: https://github.com/stackabletech/hive-operator/pull/802
+
 ## [26.7.1] - 2026-12-16
+
+This release only contains dependency updates.
+
+## [26.11.0] - 2026-11-20
+
+## [26.11.0-rc1] - 2026-11-19
+
+### Added
+
+- Support floating tags for product images via the new `spec.image.stackableVersionPolicy` field ([#767]).
+- Add `/ready` endpoint to the operator Deployment, which reports the CRD installation status ([#770]).
+- Document that the Stackable Hive images restore the `get_table` and `get_table_objects_by_name` Thrift methods removed by HIVE-26537, and assert it in the smoke test ([#766]).
+- Add support for Hive `4.2.1` ([#766], [#782]).
+- The logs of the `containerdebug` process are now collected by the Vector agent and forwarded to
+  the Vector aggregator ([#790]).
+- The metastore now has a default affinity to the OPA Pods when OPA authorization is configured ([#772]).
+
+### Removed
+
+- Remove support for Hive `4.0.1` ([#766]).
+
+### Changed
+
+- BREAKING: `spec.image.stackableVersion` must now be a full, valid semver version, e.g. `26.7.1`.
+  Abbreviated values such as `26.7` are no longer accepted ([#767]).
+- BREAKING: `spec.image.pullPolicy` now defaults to `IfNotPresent` for non-floating tags instead of
+  always defaulting to `Always` ([#767]).
+- Internal operator refactoring: introduce a build() step in the reconciler that
+  assembles all relevant Kubernetes resources before anything is applied ([#726]).
+- The RBAC ServiceAccount and RoleBinding are now built with the operator-rs `v2::rbac`
+  functions and carry the full set of recommended labels ([#731]).
+- BREAKING: The `metastore` role is now required by the CRD; a HiveCluster without it was
+  previously accepted by the API server but failed reconciliation ([#731]).
+- Bump stackable-operator to 0.121.0 ([#735], [#748], [#767], [#770], [#779]).
+- The reconciler now applies resources and derives the cluster status in discrete
+  apply and update_status steps ([#737]).
+- All product containers now run with `securityContext.runAsNonRoot` set to `true` to improve security ([#741]).
+- `envOverrides` names are now validated by the shared `EnvVarName` type rather than by
+  operator-specific validation code ([#748]).
+- Remove the `app.kubernetes.io/component` and `app.kubernetes.io/role-group` labels from the
+  resources they don't apply to ([#748], [#787]).
+- Make operations infallible where dependent on static inputs ([#759], [#764]).
+- Support Vector 0.58.0 ([#776], [#780], [#781]).
+- test: Update OPA to 1.20.2 in integration tests ([#778]).
+- Replace `serde_yaml` with `yaml_serde` ([#779]).
+- All pods now set `securityContext.seccompProfile.type` to `RuntimeDefault` ([#779]).
+- The operator Deployment runs with a restricted security context and a read-only root filesystem, so it can be deployed into namespaces that enforce the `restricted` Pod Security Standard ([#785]).
+
+### Fixed
+
+- HMS now also handles table and schema locations using the `s3://` scheme, not just `s3a://`,
+  when an S3 connection is configured ([#736]).
+- Fix a longstanding problem of including empty `categories`, `shortNames` and `additionalPrinterColumns` in the CRDs,
+  which could cause problems with GitOps tools (e.g. ArgoCD) reporting a diff in the custom resources.
+  See [our internal issue](https://github.com/stackabletech/hdfs-operator/issues/626) and [the fix](https://github.com/kube-rs/kube/pull/2042) for details ([#741]).
+- The operator now watches all resources that it creates and early-exits the reconcile action when the
+  cluster is marked for deletion ([#754]).
+- The operator now watches the `S3Connection` referenced by `spec.clusterConfig.s3.reference` ([#765]).
+- The `containerdebug` process writes its log file again. The operator set
+  `CONTAINERDEBUG_LOG_DIRECTORY`, which containerdebug stopped reading in its version 0.2.0 when it
+  moved to `stackable-telemetry`; the directory is now set via `FILE_LOG_DIRECTORY`. The file is
+  rotated hourly and at most two files are kept, because rotation is opt-in ([#790]).
+- The Vector unit tests run again. [#780] added a `test-config.yaml` argument to `test-vector.sh`
+  without adding the file, so since then the test run aborted before executing any case ([#790]).
+
+[#726]: https://github.com/stackabletech/hive-operator/pull/726
+[#731]: https://github.com/stackabletech/hive-operator/pull/731
+[#735]: https://github.com/stackabletech/hive-operator/pull/735
+[#736]: https://github.com/stackabletech/hive-operator/pull/736
+[#737]: https://github.com/stackabletech/hive-operator/pull/737
+[#741]: https://github.com/stackabletech/hive-operator/pull/741
+[#748]: https://github.com/stackabletech/hive-operator/pull/748
+[#754]: https://github.com/stackabletech/hive-operator/pull/754
+[#759]: https://github.com/stackabletech/hive-operator/pull/759
+[#764]: https://github.com/stackabletech/hive-operator/pull/764
+[#765]: https://github.com/stackabletech/hive-operator/pull/765
+[#766]: https://github.com/stackabletech/hive-operator/pull/766
+[#767]: https://github.com/stackabletech/hive-operator/pull/767
+[#770]: https://github.com/stackabletech/hive-operator/pull/770
+[#772]: https://github.com/stackabletech/hive-operator/pull/772
+[#776]: https://github.com/stackabletech/hive-operator/pull/776
+[#778]: https://github.com/stackabletech/hive-operator/pull/778
+[#779]: https://github.com/stackabletech/hive-operator/pull/779
+[#780]: https://github.com/stackabletech/hive-operator/pull/780
+[#781]: https://github.com/stackabletech/hive-operator/pull/781
+[#782]: https://github.com/stackabletech/hive-operator/pull/782
+[#785]: https://github.com/stackabletech/hive-operator/pull/785
+[#787]: https://github.com/stackabletech/hive-operator/pull/787
+[#790]: https://github.com/stackabletech/hive-operator/pull/790
 
 ## [26.7.0] - 2026-07-21
 
