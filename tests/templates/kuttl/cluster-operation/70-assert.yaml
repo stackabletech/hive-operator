@@ -1,0 +1,28 @@
+---
+# The status must show that the spec is applied once it can be reconciled again.
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+metadata:
+  name: fix-reconciliation
+timeout: 600
+resourceRefs:
+  - apiVersion: hive.stackable.tech/v1alpha1
+    kind: HiveCluster
+    name: test-hive
+    ref: hive
+assertAll:
+  - celExpr: hive.status.observedGeneration == hive.metadata.generation
+  - celExpr: hive.status.reconciledByOperatorVersion != ""
+---
+apiVersion: hive.stackable.tech/v1alpha1
+kind: HiveCluster
+metadata:
+  name: test-hive
+status:
+  conditions:
+    - type: Available
+      status: "True"
+    - type: ReconciliationPaused
+      status: "False"
+    - type: Stopped
+      status: "False"
