@@ -105,6 +105,7 @@ pub type HiveRoleGroupType =
     RoleGroup<v1alpha2::MetaStoreConfigFragment, JavaCommonConfig, v1alpha2::HiveConfigOverrides>;
 
 #[versioned(
+    // The From impls between v1alpha1 and v1alpha2 are hand-written in `conversions.rs`
     version(name = "v1alpha1", skip(from)),
     version(name = "v1alpha2"),
     options(k8s(experimental_conversion_tracking)),
