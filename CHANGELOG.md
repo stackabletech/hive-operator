@@ -9,10 +9,10 @@ All notable changes to this project will be documented in this file.
 - Add the `config.containerdebug` field to roles and role groups ([#794]).
 - Add `status.observedGeneration` to the status of the HiveCluster. It is the
   `metadata.generation` which was last reconciled successfully. If it is lower than the current
-  one, then the current spec is not applied ([#XXXX]).
+  one, then the current spec is not applied ([#806]).
 - Add `status.reconciledByOperatorVersion` to the status of the HiveCluster. It is the version of
   the operator which last reconciled the cluster successfully, so it shows whether the cluster
-  was reconciled after an operator upgrade ([#XXXX]).
+  was reconciled after an operator upgrade ([#806]).
 
 ### Changed
 
@@ -36,11 +36,11 @@ All notable changes to this project will be documented in this file.
 - Update the conditions of the HiveCluster if the reconciliation failed. Before, they kept
   showing the state of the last successful reconciliation, e.g. `Available=True` or
   `ReconciliationPaused=True`. The error itself is not part of the status, it is only published
-  as an Event ([#XXXX]).
+  as an Event ([#806]).
 
 [#794]: https://github.com/stackabletech/hive-operator/pull/794
 [#802]: https://github.com/stackabletech/hive-operator/pull/802
-[#XXXX]: https://github.com/stackabletech/hive-operator/pull/XXXX
+[#806]: https://github.com/stackabletech/hive-operator/pull/806
 
 ## [26.11.0] - 2026-11-20
 
