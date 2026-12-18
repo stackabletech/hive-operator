@@ -1,11 +1,15 @@
 = Security
-:description: Secure Apache Hive with Kerberos authentication in Kubernetes. Configure Kerberos server, SecretClass, and access Hive securely with provided guides.
+:description: Secure the Apache Hive metastore with Kerberos authentication for the Thrift API and OPA authorization in Kubernetes. Configure Kerberos server, SecretClass, and access Hive securely with provided guides.
 :opa-rego-docs: https://www.openpolicyagent.org/docs/latest/#rego
 
 == Authentication
-Currently, the only supported authentication mechanism is Kerberos, which is disabled by default.
+The Thrift API supports Kerberos authentication, which is disabled by default and described below.
+Authentication for the experimental Iceberg REST catalog (OAuth 2, JWT or simple) is described in xref:usage-guide/iceberg-rest-catalog.adoc#authentication[Iceberg REST catalog].
+
 For Kerberos to work a Kerberos KDC is needed, which the users need to provide.
 The xref:secret-operator:secretclass.adoc#backend-kerberoskeytab[secret-operator documentation] states which kind of Kerberos servers are supported and how they can be configured.
+
+WARNING: Hive uses the Kerberos keytab both to authenticate Thrift clients and as its own identity, for example to access a Kerberos-secured HDFS. Hive only logs in with the keytab when Kerberos is enabled for the Thrift API, so configure `thriftApi.authentication` whenever the metastore needs Kerberos, even if `thriftApi.enabled` is `false`.
 
 === 1. Prepare Kerberos server
 To configure HDFS to use Kerberos you first need to collect information about your Kerberos server, e.g. hostname and port.
@@ -36,17 +40,17 @@ IMPORTANT: HDFS and Hive need to use the same SecretClass (or at least use the s
 ----
 spec:
   clusterConfig:
-    authentication:
-      kerberos:
-        secretClass: kerberos # Put your SecretClass name in here
+    thriftApi:
+      authentication:
+        kerberos:
+          secretClass: kerberos # Put your SecretClass name in here
 ----
 
 The `kerberos.secretClass` is used to give Hive the possibility to request keytabs from the secret-operator.
 
 === 5. Access Hive
 In case you want to access Hive it is recommended to start up a client Pod that connects to Hive, rather than shelling into the master.
-We have an https://github.com/stackabletech/hive-operator/blob/main/tests/templates/kuttl/kerberos/70-install-access-hive.yaml.j2[integration test] for this exact purpose, where you can see how to connect and get a valid keytab.
-
+We have an https://github.com/stackabletech/hive-operator/blob/main/tests/templates/kuttl/kerberos-s3/70-install-access-hive.yaml.j2[integration test] for this exact purpose, where you can see how to connect and get a valid keytab.
 
 == Authorization
 The Stackable Operator for Apache Hive supports the following authorization methods.
@@ -68,6 +72,8 @@ spec:
 <1> The name of your OPA Stacklet (`opa` in this case)
 <2> The rego rule package to use for policy decisions.
 This is optional and defaults to the name of the Hive Stacklet.
+
+NOTE: With OPA, the Iceberg REST catalog requires xref:usage-guide/iceberg-rest-catalog.adoc#authentication[authentication].
 
 ==== Defining rego rules
 For a general explanation of how rules are written, please refer to the {opa-rego-docs}[OPA documentation].

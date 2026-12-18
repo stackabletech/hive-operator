@@ -17,3 +17,27 @@ metadata:
 status:
   readyReplicas: 1
   replicas: 1
+---
+# The HiveCluster was created as v1alpha1 and converted to v1alpha2
+apiVersion: hive.stackable.tech/v1alpha2
+kind: HiveCluster
+metadata:
+  name: hive
+spec:
+  clusterConfig:
+    warehouseDir: s3a://my-bucket/my-warehouse/
+    thriftApi:
+      enabled: true
+    icebergRestCatalog:
+      enabled: false
+---
+# Reading it as v1alpha1 converts it back. v1alpha2 has a single warehouseDir, which ends up on the
+# role instead of the role group.
+apiVersion: hive.stackable.tech/v1alpha1
+kind: HiveCluster
+metadata:
+  name: hive
+spec:
+  metastore:
+    config:
+      warehouseDir: s3a://my-bucket/my-warehouse/

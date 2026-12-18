@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Experimental support for the Iceberg REST catalog served by the Hive metastore (Hive `4.2.0` and
+  newer), configured via `spec.clusterConfig.icebergRestCatalog`. It supports `oAuth2`, `jwt` and
+  `simple` authentication, which is required if OPA authorization is configured ([#797]).
+  The Thrift API can be disabled via `spec.clusterConfig.thriftApi.enabled`, e.g. if clients only
+  use the Iceberg REST catalog ([#797]).
+- Log a warning if `spec.clusterConfig.warehouseDir` or `spec.clusterConfig.warehouseExternalDir`
+  is on the ephemeral local filesystem of the Pod ([#797]).
 - Add the `config.containerdebug` field to roles and role groups ([#794]).
 
 ### Changed
@@ -13,6 +20,16 @@ All notable changes to this project will be documented in this file.
 - Bump `stackable-operator` to 0.124.0 ([#802]).
 - All containers the operator creates now set `allowPrivilegeEscalation: false` and drop all
   capabilities, so product Pods meet the `restricted` Pod Security Standard ([#802]).
+- Add `HiveCluster` version `v1alpha2`, which is now the storage version. `v1alpha1` objects are
+  converted automatically by the conversion webhook, which requires the operator to maintain its
+  CRDs (the default) ([#797]). In `v1alpha2`:
+  - The required `spec.clusterConfig.warehouseDir` replaces the `warehouseDir` of the role and role
+    groups, as it is a cluster-wide setting. The previous default `/stackable/warehouse` was on the
+    ephemeral local filesystem of the Pod.
+    When converting from `v1alpha1`, only one value is kept: that of the first role group (sorted
+    by name) that sets one, otherwise that of the role, otherwise `/stackable/warehouse`.
+  - The optional `spec.clusterConfig.warehouseExternalDir` sets `hive.metastore.warehouse.external.dir`.
+  - `spec.clusterConfig.authentication` moved to `spec.clusterConfig.thriftApi.authentication`.
 
 ### Fixed
 
@@ -29,6 +46,7 @@ All notable changes to this project will be documented in this file.
   is now rejected with a reconciliation error ([#802]).
 
 [#794]: https://github.com/stackabletech/hive-operator/pull/794
+[#797]: https://github.com/stackabletech/hive-operator/pull/797
 [#802]: https://github.com/stackabletech/hive-operator/pull/802
 
 ## [26.7.1] - 2026-12-16
