@@ -124,7 +124,11 @@ spec:
                               resources.
                             properties:
                               audience:
-                                description: The audience the JWT access tokens must be issued for.
+                                description: |-
+                                  The audience the JWT access tokens must be issued for.
+
+                                  Tokens are rejected unless their `aud` claim contains this value.
+                                minLength: 1
                                 type: string
                               issuerUrl:
                                 description: |-

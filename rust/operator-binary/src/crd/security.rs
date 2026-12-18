@@ -68,6 +68,9 @@ pub struct OAuth2AuthenticationConfig {
     pub issuer_url: Url,
 
     /// The audience the JWT access tokens must be issued for.
+    ///
+    /// Tokens are rejected unless their `aud` claim contains this value.
+    #[schemars(length(min = 1))]
     pub audience: String,
 }
 
