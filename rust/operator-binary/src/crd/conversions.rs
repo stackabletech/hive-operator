@@ -13,6 +13,13 @@ use stackable_operator::{
 
 use crate::crd::{HiveClusterStatusWithChangedValues, v1alpha1, v1alpha2};
 
+/// The v1alpha1 default of `warehouseDir`.
+///
+/// Please treat this constant as a historical issue, don't use it for new features! The default
+/// causes problems and we migrated away from it by making the field mandatory. See
+/// <https://github.com/stackabletech/hive-operator/pull/797> for details.
+const V1ALPHA1_DEFAULT_WAREHOUSE_DIR: &str = "/stackable/warehouse";
+
 impl TrackingFrom<v1alpha1::HiveClusterSpec, HiveClusterStatusWithChangedValues>
     for v1alpha2::HiveClusterSpec
 {
@@ -52,7 +59,7 @@ impl TrackingFrom<v1alpha1::HiveClusterSpec, HiveClusterStatusWithChangedValues>
         // Fill with the old (really bad) default
         let old_warehouse_dir = old_warehouse_dir
             .map(String::as_str)
-            .unwrap_or("/stackable/warehouse");
+            .unwrap_or(V1ALPHA1_DEFAULT_WAREHOUSE_DIR);
 
         let mut cluster_config = v1alpha2::HiveClusterConfig {
             authorization: old.cluster_config.authorization,
@@ -268,9 +275,9 @@ impl TrackingFrom<v1alpha2::HiveClusterSpec, HiveClusterStatusWithChangedValues>
         // restore the new warehouse path to the role-level config, and don't set anything on the
         // roleGroups.
         //
-        // The v1alpha1 default "/stackable/warehouse" is not restored, so that a roundtrip starting
-        // with `null` ends up with `null` as well.
-        if new.cluster_config.warehouse_dir != "/stackable/warehouse" {
+        // The v1alpha1 default is not restored, so that a roundtrip starting with `null` ends up
+        // with `null` again.
+        if new.cluster_config.warehouse_dir != V1ALPHA1_DEFAULT_WAREHOUSE_DIR {
             metastore.config.config.warehouse_dir = Some(new.cluster_config.warehouse_dir);
         }
 

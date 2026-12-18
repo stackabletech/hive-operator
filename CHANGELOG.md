@@ -26,6 +26,8 @@ All notable changes to this project will be documented in this file.
   - The required `spec.clusterConfig.warehouseDir` replaces the `warehouseDir` of the role and role
     groups, as it is a cluster-wide setting. The previous default `/stackable/warehouse` was on the
     ephemeral local filesystem of the Pod.
+    When converting from `v1alpha1`, only one value is kept: that of the first role group (sorted
+    by name) that sets one, otherwise that of the role, otherwise `/stackable/warehouse`.
   - The optional `spec.clusterConfig.warehouseExternalDir` sets `hive.metastore.warehouse.external.dir`.
   - `spec.clusterConfig.authentication` moved to `spec.clusterConfig.thriftApi.authentication`.
 
