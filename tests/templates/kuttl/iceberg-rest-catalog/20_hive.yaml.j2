@@ -11,7 +11,7 @@ spec:
     name: region-1
   accessStyle: Path
   credentials:
-    secretClass: s3-credentials-class
+    secretClass: s3-credentials-$NAMESPACE
   tls:
     verification:
       server:
@@ -21,7 +21,7 @@ spec:
 apiVersion: secrets.stackable.tech/v1alpha1
 kind: SecretClass
 metadata:
-  name: s3-credentials-class
+  name: s3-credentials-$NAMESPACE
 spec:
   backend:
     k8sSearch:
@@ -33,7 +33,7 @@ kind: Secret
 metadata:
   name: garage-credentials
   labels:
-    secrets.stackable.tech/class: s3-credentials-class
+    secrets.stackable.tech/class: s3-credentials-$NAMESPACE
 stringData:
   # Must match the GARAGE_DEFAULT_* variables in 10-install-garage.yaml.
   accessKey: GK31c0ffee31c0ffee31c0ffee
