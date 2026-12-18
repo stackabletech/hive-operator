@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - Experimental support for the Iceberg REST catalog served by the Hive metastore (Hive `4.2.0` and
   newer), configured via `spec.clusterConfig.icebergRestCatalog`. It supports `oAuth2`, `jwt` and
-  `simple` authentication ([#797]).
+  `simple` authentication, which is required if OPA authorization is configured ([#797]).
   The Thrift API can be disabled via `spec.clusterConfig.thriftApi.enabled`, e.g. if clients only
   use the Iceberg REST catalog ([#797]).
 - Log a warning if `spec.clusterConfig.warehouseDir` or `spec.clusterConfig.warehouseExternalDir`

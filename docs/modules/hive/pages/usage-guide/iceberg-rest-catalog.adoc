@@ -71,6 +71,9 @@ The https://github.com/stackabletech/hive-operator/blob/main/tests/templates/kut
 
 WARNING: If no `authentication` is configured, the REST catalog does not authenticate requests at all and accepts every client that can reach the port.
 
+If xref:usage-guide/security.adoc#authorization[OPA authorization] is configured, `authentication` is required.
+Without it, the HMS would run every request as its own user, so OPA would authorize the HMS instead of the client.
+
 The REST catalog supports the authentication methods `oAuth2` (recommended), `jwt` and `simple`.
 Exactly one of them can be configured.
 

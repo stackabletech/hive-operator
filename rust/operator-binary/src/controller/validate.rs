@@ -110,6 +110,13 @@ pub enum Error {
         "the JWKS URL {jwks_url} must not contain commas, as Hive splits the setting on commas"
     ))]
     JwksUrlContainsComma { jwks_url: Url },
+
+    #[snafu(display(
+        "the Iceberg REST catalog requires authentication when OPA authorization is configured, \
+        as Hive otherwise runs every REST request as the metastore's own user, which OPA then \
+        authorizes instead of the client"
+    ))]
+    IcebergRestCatalogWithoutAuthenticationWithOpa,
 }
 
 /// Validated logging configuration for the Hive metastore and (optional) Vector container.
@@ -279,6 +286,12 @@ pub fn validate_cluster(
             );
         }
     }
+    ensure!(
+        !(iceberg_rest_catalog_enabled
+            && iceberg_rest_catalog_authentication.is_none()
+            && hive.get_opa_config().is_some()),
+        IcebergRestCatalogWithoutAuthenticationWithOpaSnafu
+    );
 
     if iceberg_rest_catalog_enabled && hive.spec.cluster_config.warehouse_external_dir.is_none() {
         tracing::warn!(
@@ -538,6 +551,43 @@ mod tests {
         let error = expect_validate_err(yaml);
         assert!(
             matches!(&error, Error::ParseRoleGroupName { role_group, .. } if role_group == "Invalid_RG"),
+            "unexpected error: {error:?}"
+        );
+    }
+
+    /// Without authentication, Hive runs REST requests as the metastore itself, so OPA would
+    /// authorize the metastore instead of the client.
+    #[test]
+    fn validate_rejects_iceberg_rest_catalog_without_authentication_with_opa() {
+        let yaml = r#"
+        apiVersion: hive.stackable.tech/v1alpha2
+        kind: HiveCluster
+        metadata:
+          name: simple-hive
+          namespace: default
+          uid: 12345678-1234-1234-1234-123456789012
+        spec:
+          image:
+            productVersion: "4.2.1"
+          clusterConfig:
+            metadataDatabase:
+              derby: {}
+            warehouseDir: s3a://my-bucket/warehouse/
+            warehouseExternalDir: s3a://my-bucket/warehouse/external/
+            icebergRestCatalog:
+              enabled: true
+            authorization:
+              opa:
+                configMapName: opa
+          metastore:
+            roleGroups:
+              default:
+                replicas: 1
+        "#;
+
+        let error = expect_validate_err(yaml);
+        assert!(
+            matches!(error, Error::IcebergRestCatalogWithoutAuthenticationWithOpa),
             "unexpected error: {error:?}"
         );
     }

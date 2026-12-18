@@ -71,6 +71,8 @@ spec:
 <2> The rego rule package to use for policy decisions.
 This is optional and defaults to the name of the Hive Stacklet.
 
+NOTE: With OPA, the Iceberg REST catalog requires xref:usage-guide/iceberg-rest-catalog.adoc#authentication[authentication].
+
 ==== Defining rego rules
 For a general explanation of how rules are written, please refer to the {opa-rego-docs}[OPA documentation].
 Authorization with OPA is done using the https://github.com/boschglobal/hive-metastore-opa-authorizer[hive-metastore-opa-authorizer] plugin.

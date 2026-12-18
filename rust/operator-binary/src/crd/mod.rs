@@ -256,6 +256,8 @@ pub mod versioned {
         /// Settings related to user [authentication](DOCS_BASE_URL_PLACEHOLDER/hive/usage-guide/iceberg-rest-catalog#authentication).
         ///
         /// If not specified, the Iceberg REST catalog does not authenticate requests at all.
+        ///
+        /// Required if `authorization.opa` is configured.
         pub authentication: Option<IcebergRestCatalogAuthenticationConfig>,
     }
 
