@@ -225,10 +225,40 @@ pub fn build(
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+    use url::Url;
+
     use super::*;
-    use crate::controller::build::properties::test_support::{
-        derby_cluster_config, s3_cluster_config,
+    use crate::{
+        controller::build::properties::test_support::{derby_cluster_config, s3_cluster_config},
+        crd::security::{JwtAuthenticationConfig, OAuth2AuthenticationConfig},
     };
+
+    fn build_with_rest_catalog_authentication(
+        authentication: Option<IcebergRestCatalogAuthenticationConfig>,
+    ) -> BTreeMap<String, String> {
+        let mut cluster_config = derby_cluster_config();
+        cluster_config.iceberg_rest_catalog_enabled = true;
+        cluster_config.iceberg_rest_catalog_authentication = authentication;
+
+        build(&cluster_config, "4.2.0", BTreeMap::new(), BTreeMap::new()).expect("build hive-site")
+    }
+
+    fn oauth2(issuer_url: &str) -> IcebergRestCatalogAuthenticationConfig {
+        IcebergRestCatalogAuthenticationConfig::OAuth2(OAuth2AuthenticationConfig {
+            issuer_url: Url::parse(issuer_url).expect("valid issuer URL"),
+            audience: "hive-metastore".to_string(),
+        })
+    }
+
+    fn jwt(jwks_urls: &[&str]) -> IcebergRestCatalogAuthenticationConfig {
+        IcebergRestCatalogAuthenticationConfig::Jwt(JwtAuthenticationConfig {
+            jwks_urls: jwks_urls
+                .iter()
+                .map(|url| Url::parse(url).expect("valid JWKS URL"))
+                .collect(),
+        })
+    }
 
     #[test]
     fn defaults_present_for_minimal_derby_cluster() {
@@ -271,6 +301,67 @@ mod tests {
         assert_eq!(
             data.get("metastore.catalog.servlet.port"),
             Some(&"9001".to_string())
+        );
+    }
+
+    #[rstest]
+    #[case::none(None, "none")]
+    #[case::simple(Some(IcebergRestCatalogAuthenticationConfig::Simple {}), "simple")]
+    #[case::oauth2(Some(oauth2("https://idp.example.com/realms/test")), "oauth2")]
+    #[case::jwt(Some(jwt(&["https://idp.example.com/certs"])), "jwt")]
+    fn iceberg_rest_catalog_auth_mode(
+        #[case] authentication: Option<IcebergRestCatalogAuthenticationConfig>,
+        #[case] expected: &str,
+    ) {
+        let data = build_with_rest_catalog_authentication(authentication);
+
+        assert_eq!(
+            data.get("metastore.catalog.servlet.auth")
+                .map(String::as_str),
+            Some(expected)
+        );
+    }
+
+    /// Only a URL without a path loses its trailing slash.
+    #[rstest]
+    #[case::without_path("https://idp.example.com", "https://idp.example.com")]
+    #[case::with_trailing_slash("https://idp.example.com/", "https://idp.example.com")]
+    #[case::with_path(
+        "https://idp.example.com/realms/test",
+        "https://idp.example.com/realms/test"
+    )]
+    #[case::with_path_and_trailing_slash(
+        "https://idp.example.com/realms/test/",
+        "https://idp.example.com/realms/test/"
+    )]
+    fn oauth2_settings(#[case] issuer_url: &str, #[case] expected_issuer: &str) {
+        let data = build_with_rest_catalog_authentication(Some(oauth2(issuer_url)));
+
+        assert_eq!(
+            data.get("metastore.catalog.servlet.auth.oauth2.issuer")
+                .map(String::as_str),
+            Some(expected_issuer)
+        );
+        assert_eq!(
+            data.get("metastore.catalog.servlet.auth.oauth2.audience")
+                .map(String::as_str),
+            Some("hive-metastore")
+        );
+    }
+
+    #[rstest]
+    #[case::single(&["https://idp.example.com/certs"], "https://idp.example.com/certs")]
+    #[case::multiple(
+        &["https://idp-1.example.com/certs", "https://idp-2.example.com", "https://idp-3.example.com/"],
+        "https://idp-1.example.com/certs,https://idp-2.example.com/,https://idp-3.example.com/"
+    )]
+    fn jwt_jwks_urls_are_comma_joined(#[case] jwks_urls: &[&str], #[case] expected: &str) {
+        let data = build_with_rest_catalog_authentication(Some(jwt(jwks_urls)));
+
+        assert_eq!(
+            data.get("metastore.authentication.jwt.jwks.url")
+                .map(String::as_str),
+            Some(expected)
         );
     }
 

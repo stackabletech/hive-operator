@@ -20,5 +20,8 @@ spec:
     # As future Hive images might not need warehouseExternalDir, the operator only warns if it is
     # missing instead of rejecting the HiveCluster.
     warehouseExternalDir: s3a://lakehouse/warehouse/external/
+    # Runs without authentication. The iceberg-rest test of the nifi-operator covers OAuth 2 with
+    # Keycloak, where Trino and NiFi write Iceberg tables through the REST catalog and the Hive
+    # metastore runs requests as a proxy user.
     icebergRestCatalog:
       enabled: true
