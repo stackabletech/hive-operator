@@ -1,0 +1,15 @@
+---
+# A merge patch with a null value removes the S3 connection again.
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+metadata:
+  name: fix-reconciliation
+commands:
+  - script: |
+      kubectl -n "$NAMESPACE" patch hiveclusters.hive.stackable.tech test-hive --type=merge --patch '
+        {
+          "spec": {
+            "clusterConfig": {"s3": null},
+            "clusterOperation": {"stopped": false, "reconciliationPaused": false}
+          }
+        }'

@@ -50,7 +50,10 @@ use strum::EnumDiscriminants;
 
 use crate::{
     HIVE_OPERATOR_NAME,
-    controller::{apply::Applier, update_status::update_status},
+    controller::{
+        apply::Applier,
+        update_status::{update_status, update_status_after_error},
+    },
     crd::{APP_NAME, HdfsConnection, HiveRole, MetaStoreConfig, v1alpha1},
 };
 
@@ -380,38 +383,54 @@ pub async fn reconcile_hive(
         return Ok(Action::await_change());
     }
 
-    let hive = hive
-        .0
-        .as_ref()
-        .map_err(error_boundary::InvalidObject::clone)
-        .context(InvalidHiveClusterSnafu)?;
     let client = &ctx.client;
 
-    let dereferenced_objects = crate::controller::dereference::dereference(client, hive)
-        .await
-        .context(DereferenceSnafu)?;
+    // The steps which can fail are run in a block, so that `?` leaves only the block and the
+    // status is still updated afterwards.
+    let result: Result<(&v1alpha1::HiveCluster, KubernetesResources<Applied>)> = async {
+        let hive = hive
+            .0
+            .as_ref()
+            .map_err(error_boundary::InvalidObject::clone)
+            .context(InvalidHiveClusterSnafu)?;
 
-    let validated_cluster = validate::validate_cluster(
-        hive,
-        &ctx.operator_environment.image_repository,
-        dereferenced_objects,
-    )
-    .context(ValidateSnafu)?;
+        let dereferenced_objects = crate::controller::dereference::dereference(client, hive)
+            .await
+            .context(DereferenceSnafu)?;
 
-    let resources = build::build(&validated_cluster, &client.kubernetes_cluster_info)
-        .context(BuildResourcesSnafu)?;
+        let validated_cluster = validate::validate_cluster(
+            hive,
+            &ctx.operator_environment.image_repository,
+            dereferenced_objects,
+        )
+        .context(ValidateSnafu)?;
 
-    let applier = Applier::new(
-        client,
-        &validated_cluster,
-        ClusterResourceApplyStrategy::from(&hive.spec.cluster_operation),
-        &hive.spec.object_overrides,
-    );
+        let resources = build::build(&validated_cluster, &client.kubernetes_cluster_info)
+            .context(BuildResourcesSnafu)?;
 
-    let applied = applier
-        .apply(resources)
-        .await
-        .context(ApplyResourcesSnafu)?;
+        let applier = Applier::new(
+            client,
+            &validated_cluster,
+            ClusterResourceApplyStrategy::from(&hive.spec.cluster_operation),
+            &hive.spec.object_overrides,
+        );
+
+        let applied = applier
+            .apply(resources)
+            .await
+            .context(ApplyResourcesSnafu)?;
+
+        Ok((hive, applied))
+    }
+    .await;
+
+    let (hive, applied) = match result {
+        Ok((hive, applied)) => (hive, applied),
+        Err(error) => {
+            update_status_after_error(client, &hive).await;
+            return Err(error);
+        }
+    };
 
     update_status(client, hive, &applied)
         .await
