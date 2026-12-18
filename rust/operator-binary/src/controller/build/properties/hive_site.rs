@@ -109,7 +109,7 @@ pub fn build(
                 "oauth2"
             }
             Some(IcebergRestCatalogAuthenticationConfig::Jwt(jwt)) => {
-                // Hive splits the setting on commas.
+                // Hive splits the setting on commas, which validation rejects in the URLs.
                 data.insert(
                     METASTORE_AUTHENTICATION_JWT_JWKS_URL.to_string(),
                     jwt.jwks_urls

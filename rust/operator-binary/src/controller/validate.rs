@@ -27,6 +27,7 @@ use crate::{
     crd::{
         HiveRole,
         databases::{MetadataDatabaseConnection, derby_driver_class},
+        security::IcebergRestCatalogAuthenticationConfig,
         v1alpha2::{self, HiveMetastoreRoleConfig, MetaStoreConfig},
     },
 };
@@ -104,6 +105,11 @@ pub enum Error {
         "the Iceberg REST catalog requires Hive 4.2.0 or newer, but {product_version:?} is used"
     ))]
     IcebergRestCatalogUnsupportedProductVersion { product_version: String },
+
+    #[snafu(display(
+        "the JWKS URL {jwks_url} must not contain commas, as Hive splits the setting on commas"
+    ))]
+    JwksUrlContainsComma { jwks_url: Url },
 }
 
 /// Validated logging configuration for the Hive metastore and (optional) Vector container.
@@ -261,6 +267,18 @@ pub fn validate_cluster(
         !iceberg_rest_catalog_enabled || iceberg_rest_catalog_supported,
         IcebergRestCatalogUnsupportedProductVersionSnafu { product_version }
     );
+    if let Some(IcebergRestCatalogAuthenticationConfig::Jwt(jwt)) =
+        &iceberg_rest_catalog_authentication
+    {
+        for jwks_url in &jwt.jwks_urls {
+            ensure!(
+                !jwks_url.as_str().contains(','),
+                JwksUrlContainsCommaSnafu {
+                    jwks_url: jwks_url.clone()
+                }
+            );
+        }
+    }
 
     if iceberg_rest_catalog_enabled && hive.spec.cluster_config.warehouse_external_dir.is_none() {
         tracing::warn!(
