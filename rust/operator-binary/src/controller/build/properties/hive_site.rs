@@ -185,9 +185,13 @@ pub fn build(
         // With OAuth 2 or JWT authentication the Iceberg REST catalog runs requests as a proxy
         // user, and configurations loaded in that context skip env and system property
         // substitution. The unresolved value is no valid path, so writing any file to S3 fails.
-        // We set the path that the default resolves to otherwise.
         //
-        // We started to hit this after the merge of https://github.com/stackabletech/docker-images/pull/1749
+        // This shouldn't cause any harm, as rendering it with our username `stackable` would result
+        // in the exact same directory anyway.
+        //
+        // We started to hit this with HIVE-29818 (backported in
+        // https://github.com/stackabletech/docker-images/pull/1749), which reuses the proxy users
+        // across requests.
         data.insert(
             S3_BUFFER_DIR.to_string(),
             "/tmp/hadoop-stackable/s3a".to_string(),
